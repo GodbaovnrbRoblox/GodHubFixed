@@ -1,0 +1,134 @@
+-- Services
+local P,RS,UIS=game:GetService("Players"),game:GetService("RunService"),game:GetService("UserInputService")
+local plr=P.LocalPlayer
+local char,hum,root
+local god,fly,nc=false,false,false
+local flySpeed=100
+
+-- GUI
+local gui=Instance.new("ScreenGui",plr:WaitForChild("PlayerGui"))
+gui.Name="GodModeHub"
+gui.ResetOnSpawn=false
+
+local open=Instance.new("ImageButton",gui)
+open.Size=UDim2.fromOffset(50,50)
+open.Position=UDim2.fromScale(0.05,0.5)
+open.Image="rbxassetid://121234226046467"
+open.BackgroundTransparency=1
+open.Active,open.Draggable=true,true
+
+local hub=Instance.new("Frame",gui)
+hub.Size=UDim2.fromOffset(300,160)
+hub.Position=UDim2.fromScale(0.5,0.5)
+hub.Visible=false
+hub.Active,hub.Draggable=true,true
+hub.BorderSizePixel=0
+Instance.new("UICorner",hub).CornerRadius=UDim.new(0.15,0)
+
+local title=Instance.new("TextLabel",hub)
+title.Size=UDim2.new(1,0,0,30)
+title.Text="GodMode Universal Hub by GODbaovn_rb"
+title.TextScaled=true
+title.TextColor3=Color3.fromRGB(255,255,0)
+title.BackgroundTransparency=1
+
+-- Feature buttons
+local function makeFeature(name,pos)
+    local t=Instance.new("TextLabel",hub)
+    t.Size=UDim2.fromOffset(120,30)
+    t.Position=UDim2.fromOffset(20,pos)
+    t.Text=name
+    t.TextScaled=true
+    t.TextColor3=Color3.fromRGB(255,255,0)
+    t.BackgroundTransparency=1
+    local b=Instance.new("TextButton",hub)
+    b.Size=UDim2.fromOffset(120,30)
+    b.Position=UDim2.fromOffset(150,pos)
+    b.Text="OFF"
+    b.TextScaled=true
+    b.TextColor3=Color3.fromRGB(255,255,0)
+    b.BackgroundColor3=Color3.fromRGB(150,0,0)
+    Instance.new("UICorner",b).CornerRadius=UDim.new(0.2,0)
+    return b
+end
+
+local godBtn=makeFeature("GodMode",40)
+local flyBtn=makeFeature("Fly",80)
+local noclipBtn=makeFeature("NoClip",120)
+
+-- Toggle hub
+open.MouseButton1Click:Connect(function() hub.Visible=not hub.Visible end)
+
+-- Toggle features
+godBtn.MouseButton1Click:Connect(function() god=not god godBtn.Text=god and"ON" or"OFF" end)
+flyBtn.MouseButton1Click:Connect(function() fly=not fly flyBtn.Text=fly and"ON" or"OFF" end)
+noclipBtn.MouseButton1Click:Connect(function() nc=not nc noclipBtn.Text=nc and"ON" or"OFF" end)
+
+-- Rainbow
+local h=0
+RS.RenderStepped:Connect(function()
+    h=(h+1)%360
+    hub.BackgroundColor3=Color3.fromHSV(h/360,1,1)
+    open.BackgroundColor3=Color3.fromHSV(h/360,1,1)
+end)
+
+-- Character
+local function getChar()
+    char=plr.Character or plr.CharacterAdded:Wait()
+    hum=char:WaitForChild("Humanoid")
+    root=char:WaitForChild("HumanoidRootPart")
+end
+plr.CharacterAdded:Connect(getChar)
+getChar()
+
+-- GodMode & NoClip
+RS.Heartbeat:Connect(function()
+    if god and hum then hum.MaxHealth=math.huge hum.Health=math.huge end
+    if nc and char then
+        for _,p in pairs(char:GetDescendants()) do
+            if p:IsA("BasePart") then p.CanCollide=false end
+        end
+    end
+end)
+
+-- Fly
+local keys={W=false,S=false,A=false,D=false,Space=false,Shift=false}
+UIS.InputBegan:Connect(function(i,gp)
+    if gp then return end
+    if i.KeyCode==Enum.KeyCode.W then keys.W=true
+    elseif i.KeyCode==Enum.KeyCode.S then keys.S=true
+    elseif i.KeyCode==Enum.KeyCode.A then keys.A=true
+    elseif i.KeyCode==Enum.KeyCode.D then keys.D=true
+    elseif i.KeyCode==Enum.KeyCode.Space then keys.Space=true
+    elseif i.KeyCode==Enum.KeyCode.LeftShift then keys.Shift=true end
+end)
+UIS.InputEnded:Connect(function(i)
+    if i.KeyCode==Enum.KeyCode.W then keys.W=false
+    elseif i.KeyCode==Enum.KeyCode.S then keys.S=false
+    elseif i.KeyCode==Enum.KeyCode.A then keys.A=false
+    elseif i.KeyCode==Enum.KeyCode.D then keys.D=false
+    elseif i.KeyCode==Enum.KeyCode.Space then keys.Space=false
+    elseif i.KeyCode==Enum.KeyCode.LeftShift then keys.Shift=false end
+end)
+
+RS.RenderStepped:Connect(function(dt)
+    if fly and root then
+        hum.PlatformStand=true
+        local cam=workspace.CurrentCamera
+        local move=Vector3.new()
+
+        if keys.W then move = move + cam.CFrame.LookVector end
+        if keys.S then move = move - cam.CFrame.LookVector end
+        if keys.A then move = move - cam.CFrame.RightVector end
+        if keys.D then move = move + cam.CFrame.RightVector end
+        if keys.Space then move = move + Vector3.new(0,1,0) end
+        if keys.Shift then move = move - Vector3.new(0,1,0) end
+
+        if move.Magnitude > 0 then
+            move = move.Unit * flySpeed * dt
+            root.CFrame = root.CFrame + move
+        end
+    elseif hum then
+        hum.PlatformStand=false
+    end
+end)
